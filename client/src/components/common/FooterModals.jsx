@@ -89,7 +89,7 @@ export function RefundPolicyModal({ isOpen, onClose }) {
           <CheckCircle2 className="h-5 w-5 shrink-0 mt-0.5 text-emerald-400" />
           <div>
             <b className="text-emerald-200 text-sm block mb-1">Cam kết minh bạch và nhanh chóng</b>
-            TicketHub hỗ trợ hoàn tiền tự động 100% về tài khoản Ví MoMo của khách hàng theo đúng quy định dưới đây.
+            TicketHub hỗ trợ hoàn tiền 100% về tài khoản ngân hàng / ví thanh toán ban đầu của khách hàng theo đúng quy định dưới đây.
           </div>
         </div>
 
@@ -121,7 +121,7 @@ export function RefundPolicyModal({ isOpen, onClose }) {
             Thời gian và phương thức nhận tiền hoàn
           </h4>
           <p className="text-xs text-slate-300 pl-8">
-            Sau khi bạn bấm <b>Hủy vé</b> trong mục "Vé của tôi", hệ thống sẽ kích hoạt hoàn tiền tự động qua MoMo IPN. Số tiền hoàn sẽ được gửi trả về đúng tài khoản ví MoMo của bạn trong vòng <b>24h - 48h làm việc</b>.
+            Sau khi bạn bấm <b>Hủy vé</b> trong mục "Vé của tôi", hệ thống sẽ ghi nhận yêu cầu hoàn vé. Số tiền hoàn sẽ được chuyển hoàn về tài khoản thanh toán ban đầu của bạn trong vòng <b>24h - 48h làm việc</b>.
           </p>
         </div>
 
@@ -316,13 +316,13 @@ export function PaymentInfoModal({ isOpen, onClose }) {
   return (
     <FooterModal isOpen={isOpen} onClose={onClose} title="Cổng thanh toán & Bảo mật" icon={CreditCard}>
       <div className="space-y-4">
-        <div className="p-4 rounded-xl bg-pink-500/10 border border-pink-500/20 text-xs text-slate-300 space-y-2">
-          <div className="flex items-center gap-2 font-bold text-pink-400 text-sm">
+        <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-slate-300 space-y-2">
+          <div className="flex items-center gap-2 font-bold text-emerald-400 text-sm">
             <CreditCard className="h-4 w-4" />
-            Cổng thanh toán Ví điện tử MoMo
+            Cổng thanh toán VietQR tự động · PayOS
           </div>
           <p className="leading-relaxed">
-            Hỗ trợ quét mã QR qua ứng dụng MoMo trên điện thoại hoặc qua thẻ liên kết ngân hàng. Hệ thống nhận thông báo thanh toán tự động (IPN) và phát hành vé điện tử tức thì chỉ sau 1-3 giây.
+            Hỗ trợ quét mã VietQR qua ứng dụng của hơn 40 ngân hàng tại Việt Nam hoặc các ví điện tử. Hệ thống nhận thông báo biến động số dư tự động qua Webhook PayOS và phát hành vé điện tử tức thì chỉ sau 1-3 giây.
           </p>
         </div>
 
@@ -330,24 +330,24 @@ export function PaymentInfoModal({ isOpen, onClose }) {
           <h4 className="font-semibold text-white text-xs uppercase tracking-wider text-accent">Các hình thức thanh toán được chấp nhận</h4>
           <div className="space-y-2 text-xs">
             <div className="p-3 rounded-lg bg-surface2 border border-white/5 flex items-start gap-3">
-              <span className="px-2 py-0.5 rounded bg-pink-500/20 text-pink-400 font-bold text-[11px] shrink-0 mt-0.5">MoMo</span>
+              <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold text-[11px] shrink-0 mt-0.5">VietQR</span>
               <div>
-                <b className="text-white block">Ví MoMo & MoMo Pay</b>
-                <span className="text-slate-400">Quét mã QR tiện lợi, không mất phí giao dịch. Hoàn tiền tức thì khi hủy vé.</span>
+                <b className="text-white block">Chuyển khoản nhanh VietQR · PayOS</b>
+                <span className="text-slate-400">Quét mã QR tiện lợi, miễn phí giao dịch 24/7, tự động xác nhận tức thì.</span>
               </div>
             </div>
             <div className="p-3 rounded-lg bg-surface2 border border-white/5 flex items-start gap-3">
               <span className="px-2 py-0.5 rounded bg-blue-500/20 text-blue-400 font-bold text-[11px] shrink-0 mt-0.5">ATM</span>
               <div>
-                <b className="text-white block">Thẻ ATM Nội địa (Napas)</b>
-                <span className="text-slate-400">Hỗ trợ hơn 40 ngân hàng lớn: Vietcombank, Techcombank, MB Bank, BIDV, ACB...</span>
+                <b className="text-white block">Ứng dụng Ngân hàng (Napas 247)</b>
+                <span className="text-slate-400">Hỗ trợ hơn 40 ngân hàng lớn: Vietcombank, Techcombank, MB Bank, BIDV, ACB, TPBank...</span>
               </div>
             </div>
             <div className="p-3 rounded-lg bg-surface2 border border-white/5 flex items-start gap-3">
-              <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 font-bold text-[11px] shrink-0 mt-0.5">VISA</span>
+              <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 font-bold text-[11px] shrink-0 mt-0.5">Ví ĐT</span>
               <div>
-                <b className="text-white block">Thẻ quốc tế (Visa / MasterCard / JCB)</b>
-                <span className="text-slate-400">Bảo mật xác thực 2 lớp 3D-Secure quốc tế, bảo vệ chống gian lận.</span>
+                <b className="text-white block">Quét QR từ các Ví điện tử</b>
+                <span className="text-slate-400">Hỗ trợ quét mã VietQR bằng bất kỳ ví điện tử nào hỗ trợ chuẩn VietQR NAPAS.</span>
               </div>
             </div>
           </div>

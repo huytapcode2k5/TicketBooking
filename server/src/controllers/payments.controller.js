@@ -2,19 +2,18 @@ import { z } from 'zod';
 import { query, callProc, toId } from '../utils/db.js';
 import { HttpError } from '../utils/httpError.js';
 import { ok, asyncHandler } from '../utils/response.js';
-import { env } from '../config/env.js';
-import { createMomoPayment, queryMomoPayment, verifyMomoIpn, orderCodeFromMomoOrderId } from '../services/momo.service.js';
+import { createPaymentLink, getPaymentLink, verifyWebhook } from '../services/payment.service.js';
 import { sendTicketEmail } from '../services/email.service.js';
 import { emitToUser, emitToAdmin } from '../sockets/payment.socket.js';
 import { emitSeatRows } from '../sockets/seat.socket.js';
 
 export const createPaymentSchema = z.object({
   orderId: z.number().int().positive(),
-  provider: z.string().optional().default('MOMO'),
+  provider: z.string().optional().default('PAYOS'),
 });
 
 /**
- * Xác nhận thanh toán qua MoMo: gọi sp_ConfirmPayment (idempotent),
+ * Xác nhận thanh toán qua PayOS: gọi sp_ConfirmPayment (idempotent),
  * rồi phát realtime + gửi email khi SUCCESS. Gọi nhiều lần cho một đơn vẫn an toàn.
  */
 async function confirmPayment({ orderCode, amount, providerRef, raw }) {
@@ -25,7 +24,7 @@ async function confirmPayment({ orderCode, amount, providerRef, raw }) {
     });
     result = rows[0];
   } catch (e) {
-    // Không có đơn (ví dụ IPN thử khi đăng ký URL): không coi là lỗi để MoMo không gửi lại mãi
+    // Không có đơn (ví dụ webhook thử khi đăng ký URL): không coi là lỗi để PayOS không gửi lại mãi
     if (e.status === 400) return { result: 'ORDER_NOT_FOUND', message: e.message };
     throw e;
   }
@@ -88,7 +87,7 @@ async function confirmPayment({ orderCode, amount, providerRef, raw }) {
           content: notifContent,
         });
       }
-    } catch (err) {
+    } catch {
       // Bỏ qua lỗi thông báo để không ảnh hưởng thanh toán
     }
 
@@ -99,7 +98,7 @@ async function confirmPayment({ orderCode, amount, providerRef, raw }) {
   return result;
 }
 
-/** POST /api/payments/create { orderId } - tạo link/QR MoMo cho đơn PENDING của chính user. */
+/** POST /api/payments/create { orderId } - tạo link & mã VietQR PayOS cho đơn PENDING của chính user. */
 export const createPayment = asyncHandler(async (req, res) => {
   const { orderId } = req.body;
   const [order] = await query('SELECT OrderId, OrderCode, TotalAmount, Status, ExpiresAt FROM Orders WHERE OrderId = @Id AND UserId = @UserId', {
@@ -109,46 +108,68 @@ export const createPayment = asyncHandler(async (req, res) => {
   if (order.status !== 'PENDING') throw new HttpError(400, 'Đơn hàng không còn ở trạng thái chờ thanh toán.');
   if (new Date(order.expiresAt) <= new Date()) throw new HttpError(400, 'Đơn hàng đã hết hạn giữ chỗ. Vui lòng chọn lại ghế.');
 
-  const base = { provider: 'MOMO', orderId: order.orderId, orderCode: Number(order.orderCode), amount: order.totalAmount, expiresAt: order.expiresAt };
+  const base = { provider: 'PAYOS', orderId: order.orderId, orderCode: Number(order.orderCode), amount: order.totalAmount, expiresAt: order.expiresAt };
 
-  // Đã có link MoMo đang chờ thì dùng lại, tránh tạo trùng
+  // Đã có link PayOS đang chờ thì dùng lại, tránh tạo trùng
   const [existing] = await query(
     `SELECT TOP 1 PaymentId, CheckoutUrl, RawPayload FROM Payments
-     WHERE OrderId = @Id AND Provider = 'MOMO' AND Status = 'PENDING' AND CheckoutUrl IS NOT NULL ORDER BY PaymentId DESC`,
+     WHERE OrderId = @Id AND Provider = 'PAYOS' AND Status = 'PENDING' AND CheckoutUrl IS NOT NULL ORDER BY PaymentId DESC`,
     { Id: order.orderId },
   );
   if (existing) {
     return ok(res, { ...base, checkoutUrl: existing.checkoutUrl, ...JSON.parse(existing.rawPayload ?? '{}') });
   }
 
-  const m = await createMomoPayment({ 
-    orderCode: base.orderCode, 
-    amount: base.amount, 
-    redirectUrl: `${env.clientUrl}/payment/result?orderId=${order.orderId}` 
-  });
-  const info = { qrCode: m.qrCode, deeplink: m.deeplink };
+  let link;
+  try {
+    link = await createPaymentLink(base);
+  } catch (e) {
+    if (e instanceof HttpError) throw e;
+    throw new HttpError(502, `PayOS từ chối tạo giao dịch: ${e.message || 'không rõ lý do'}`);
+  }
+
+  const info = {
+    qrCode: link.qrCode,
+    accountNumber: link.accountNumber,
+    accountName: link.accountName,
+    bin: link.bin,
+    description: link.description,
+  };
 
   await query(
-    `INSERT INTO Payments (OrderId, Provider, ProviderRef, CheckoutUrl, Amount, Status, RawPayload) VALUES (@OrderId, 'MOMO', @Ref, @Url, @Amount, 'PENDING', @Raw)`,
-    { OrderId: order.orderId, Ref: m.momoOrderId, Url: m.payUrl, Amount: order.totalAmount, Raw: JSON.stringify(info) },
+    `INSERT INTO Payments (OrderId, Provider, ProviderRef, CheckoutUrl, Amount, Status, RawPayload) VALUES (@OrderId, 'PAYOS', @Ref, @Url, @Amount, 'PENDING', @Raw)`,
+    { OrderId: order.orderId, Ref: link.paymentLinkId, Url: link.checkoutUrl, Amount: order.totalAmount, Raw: JSON.stringify(info) },
   );
-  ok(res, { ...base, checkoutUrl: m.payUrl, ...info }, 'Đã tạo thanh toán MoMo', 201);
+  ok(res, { ...base, checkoutUrl: link.checkoutUrl, ...info }, 'Đã tạo thanh toán PayOS', 201);
 });
 
 /**
- * POST /api/payments/momo/ipn - MoMo gọi (IPN) khi giao dịch có kết quả.
- * MoMo yêu cầu phản hồi HTTP 204; sai chữ ký thì từ chối.
+ * POST /api/payments/webhook - PayOS gọi khi tiền vào tài khoản.
+ * Quy trình: verify chữ ký -> confirmPayment (idempotent) -> phát Socket.IO + gửi email.
  */
-export const handleMomoIpn = asyncHandler(async (req, res) => {
-  const body = req.body ?? {};
-  if (!verifyMomoIpn(body)) return res.status(400).json({ success: false, message: 'Chữ ký IPN không hợp lệ.' });
-  const orderCode = orderCodeFromMomoOrderId(body.orderId);
-  if (Number(body.resultCode) !== 0 || !Number.isFinite(orderCode)) return res.status(204).end(); // giao dịch thất bại/hủy
-  await confirmPayment({ orderCode, amount: Number(body.amount), providerRef: String(body.orderId), raw: body });
-  res.status(204).end();
+export const handleWebhook = asyncHandler(async (req, res) => {
+  let data;
+  try {
+    data = await verifyWebhook(req.body);
+  } catch (e) {
+    if (e instanceof HttpError) throw e; // chưa cấu hình PayOS
+    return res.status(400).json({ success: false, message: 'Chữ ký webhook không hợp lệ.' });
+  }
+  if (!req.body?.success || data.code !== '00') {
+    return res.json({ success: true, message: 'Bỏ qua giao dịch không thành công.' });
+  }
+
+  const result = await confirmPayment({
+    orderCode: Number(data.orderCode),
+    amount: Number(data.amount),
+    providerRef: data.paymentLinkId,
+    raw: req.body,
+  });
+  if (result.result === 'ORDER_NOT_FOUND') return res.json({ success: true, message: result.message });
+  res.json({ success: true, result: result.result });
 });
 
-const lastMomoQuery = new Map(); // orderId -> thời điểm hỏi MoMo gần nhất (tránh hỏi dồn dập)
+const lastPayosQuery = new Map(); // orderId -> thời điểm hỏi PayOS gần nhất (tránh hỏi dồn dập)
 
 const loadStatus = (orderId, userId) =>
   query(
@@ -159,25 +180,33 @@ const loadStatus = (orderId, userId) =>
 
 /**
  * GET /api/payments/:orderId/status - client hỏi lại server (không tin tham số trên URL).
- * Nếu đơn đang chờ MoMo mà IPN chưa về (chạy local chưa có tunnel), server tự hỏi MoMo rồi xác nhận.
+ * Nếu đơn đang chờ PayOS mà webhook chưa về (ví dụ chạy local chưa có tunnel), server tự hỏi PayOS rồi xác nhận.
  */
 export const paymentStatus = asyncHandler(async (req, res) => {
   const orderId = toId(req.params.orderId, 'orderId');
   let o = await loadStatus(orderId, req.user.userId);
   if (!o) throw new HttpError(404, 'Không tìm thấy đơn hàng.');
 
-  if (o.status === 'PENDING' && Date.now() - (lastMomoQuery.get(orderId) ?? 0) > 4000) {
-    const [p] = await query(`SELECT TOP 1 Provider, ProviderRef FROM Payments WHERE OrderId = @Id AND Status = 'PENDING' ORDER BY PaymentId DESC`, { Id: orderId });
-    if (p?.provider === 'MOMO' && p.providerRef) {
-      lastMomoQuery.set(orderId, Date.now());
+  if (o.status === 'PENDING' && Date.now() - (lastPayosQuery.get(orderId) ?? 0) > 2000) {
+    const [p] = await query(
+      `SELECT TOP 1 Provider, ProviderRef FROM Payments WHERE OrderId = @Id AND Status = 'PENDING' ORDER BY PaymentId DESC`,
+      { Id: orderId },
+    );
+    if (p?.provider === 'PAYOS') {
+      lastPayosQuery.set(orderId, Date.now());
       try {
-        const q = await queryMomoPayment(p.providerRef);
-        if (q.resultCode === 0) {
-          await confirmPayment({ orderCode: Number(o.orderCode), amount: Number(q.amount), providerRef: p.providerRef, raw: q });
+        const link = await getPaymentLink(Number(o.orderCode));
+        if (link?.status === 'PAID') {
+          await confirmPayment({
+            orderCode: Number(o.orderCode),
+            amount: Number(link.amountPaid || link.amount),
+            providerRef: link.id || p.providerRef,
+            raw: link,
+          });
           o = await loadStatus(orderId, req.user.userId);
         }
       } catch (e) {
-        console.warn('[momo] hỏi trạng thái thất bại:', e.message);
+        console.warn('[payos] hỏi trạng thái thất bại:', e.message);
       }
     }
   }
@@ -188,23 +217,4 @@ export const paymentStatus = asyncHandler(async (req, res) => {
 export const paymentsNeedReview = asyncHandler(async (req, res) => {
   const rows = await query('SELECT * FROM vw_PaymentsNeedReview ORDER BY PaidAt DESC');
   ok(res, rows.map((r) => ({ ...r, orderCode: Number(r.orderCode) })));
-});
-
-/** POST /api/payments/:orderId/simulate-success - Dành cho dev/test thử nghiệm luồng thanh toán nhanh */
-export const simulatePaymentSuccess = asyncHandler(async (req, res) => {
-  const orderId = toId(req.params.orderId, 'orderId');
-  const [order] = await query('SELECT OrderId, OrderCode, TotalAmount, Status FROM Orders WHERE OrderId = @Id AND UserId = @UserId', {
-    Id: orderId, UserId: req.user.userId,
-  });
-  if (!order) throw new HttpError(404, 'Không tìm thấy đơn hàng.');
-  if (order.status !== 'PENDING') throw new HttpError(400, 'Đơn hàng không ở trạng thái chờ thanh toán.');
-
-  const result = await confirmPayment({
-    orderCode: Number(order.orderCode),
-    amount: order.totalAmount,
-    providerRef: `SIMULATED_${Date.now()}`,
-    raw: { provider: 'SIMULATED', note: 'Thanh toán giả lập môi trường phát triển (Dev Demo)' },
-  });
-
-  ok(res, result, 'Đã giả lập thanh toán thành công!');
 });

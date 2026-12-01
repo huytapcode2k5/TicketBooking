@@ -81,7 +81,7 @@ export default function MainLayout() {
                 </span>
               </Link>
               <p className="text-xs sm:text-sm text-slate-400 leading-relaxed max-w-sm">
-                Nền tảng đặt vé xem phim & sự kiện trực tuyến hàng đầu. Trải nghiệm giữ chỗ thời gian thực, thanh toán tự động qua Ví MoMo và nhận vé điện tử tức thì.
+                Nền tảng đặt vé xem phim & sự kiện trực tuyến hàng đầu. Trải nghiệm giữ chỗ thời gian thực, thanh toán tự động qua mã VietQR PayOS và nhận vé điện tử tức thì.
               </p>
 
               <div className="flex items-center gap-3 pt-1">
@@ -184,24 +184,24 @@ export default function MainLayout() {
               <div className="flex flex-wrap gap-2 text-xs">
                 <button
                   onClick={() => setActiveModal('payment')}
-                  title="Xem quy định thanh toán MoMo"
-                  className="px-2.5 py-1 rounded-lg bg-pink-500/10 border border-pink-500/30 font-bold text-pink-400 hover:bg-pink-500/20 transition-colors"
+                  title="Xem quy định thanh toán PayOS VietQR"
+                  className="px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 font-bold text-emerald-400 hover:bg-emerald-500/20 transition-colors"
                 >
-                  Ví MoMo
+                  PayOS · VietQR
                 </button>
                 <button
                   onClick={() => setActiveModal('payment')}
                   title="Xem danh sách ngân hàng ATM nội địa"
                   className="px-2.5 py-1 rounded-lg bg-white/[0.06] border border-white/10 font-bold text-blue-400 hover:bg-white/10 transition-colors"
                 >
-                  Thẻ ATM Nội Địa
+                  Napas 247
                 </button>
                 <button
                   onClick={() => setActiveModal('payment')}
-                  title="Xem quy định thẻ quốc tế"
+                  title="Hỗ trợ quét QR từ mọi app ngân hàng & ví điện tử"
                   className="px-2.5 py-1 rounded-lg bg-white/[0.06] border border-white/10 font-bold text-amber-400 hover:bg-white/10 transition-colors"
                 >
-                  Visa / Mastercard
+                  Mọi App Ngân hàng
                 </button>
               </div>
               <p className="mt-3 text-[11px] text-slate-400 leading-normal">

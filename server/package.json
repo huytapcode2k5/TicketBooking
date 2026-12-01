@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@google/genai": "^3.6.1",
+    "@payos/node": "^2.0.6",
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
     "dotenv": "^18.0.10",

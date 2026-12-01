@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Bar,
   BarChart,
@@ -21,7 +22,8 @@ import {
   TrendingUp, 
   Receipt, 
   AlertCircle,
-  LayoutDashboard
+  LayoutDashboard,
+  ArrowRight
 } from 'lucide-react';
 
 const STATUS = {
@@ -254,11 +256,18 @@ export default function Dashboard() {
 
       {/* Recent Orders Table */}
       <div className="rounded-xl p-5 bg-surface2/30 border border-white/5 space-y-4">
-        <div className="flex items-center justify-between border-b border-white/5 pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/5 pb-3">
           <div className="flex items-center gap-2">
             <Receipt className="h-4 w-4 text-accent" />
             <h2 className="font-semibold text-sm text-white">Đơn hàng mới nhất</h2>
           </div>
+          <Link
+            to="/admin/orders"
+            className="text-xs font-semibold text-accent hover:underline inline-flex items-center gap-1"
+          >
+            <span>Quản lý đơn hàng (Hóa đơn · Hoàn vé)</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
         </div>
 
         <div className="overflow-x-auto">
@@ -270,6 +279,7 @@ export default function Dashboard() {
                 <th className="py-2.5 px-3">Tổng tiền</th>
                 <th className="py-2.5 px-3">Trạng thái</th>
                 <th className="py-2.5 px-3">Thời gian</th>
+                <th className="py-2.5 px-3 text-right">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
@@ -288,6 +298,14 @@ export default function Dashboard() {
                     </span>
                   </td>
                   <td className="py-2.5 px-3 text-slate-500 text-[11px]">{fmtDateTime(o.createdAt)}</td>
+                  <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                    <Link
+                      to={`/admin/orders?orderId=${o.orderId}&autoOpen=true`}
+                      className="btn-ghost !py-1 !px-2.5 text-[11px] border border-white/10 inline-flex items-center gap-1 hover:text-white"
+                    >
+                      <span>Hóa đơn / Chi tiết</span>
+                    </Link>
+                  </td>
                 </tr>
               ))}
             </tbody>
