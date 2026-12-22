@@ -14,12 +14,13 @@ function getClient() {
   return client;
 }
 
+/** Tạo link & mã VietQR thanh toán qua PayOS. */
 export async function createPaymentLink({ orderId, orderCode, amount, expiresAt }) {
   const payload = {
-    orderCode,
-    amount,
-    description: `TH ${orderCode}`.slice(0, 25), // PayOS giới hạn độ dài nội dung
-    items: [{ name: `Don hang ${orderCode}`, quantity: 1, price: amount }],
+    orderCode: Number(orderCode),
+    amount: Number(amount),
+    description: `TH ${orderCode}`.slice(0, 25), // PayOS giới hạn tối đa 25 ký tự (không dấu)
+    items: [{ name: `Don hang ${orderCode}`, quantity: 1, price: Number(amount) }],
     returnUrl: `${env.clientUrl}/payment/result?orderId=${orderId}`,
     cancelUrl: `${env.clientUrl}/payment/result?orderId=${orderId}&cancelled=1`,
   };
@@ -29,10 +30,13 @@ export async function createPaymentLink({ orderId, orderCode, amount, expiresAt 
   return getClient().paymentRequests.create(payload);
 }
 
-/** Xác thực chữ ký webhook; ném lỗi nếu sai. */
+/** Tra cứu thông tin & trạng thái giao dịch từ PayOS (dùng để đối soát khi chưa có webhook tunnel). */
+export const getPaymentLink = (orderCode) => getClient().paymentRequests.get(Number(orderCode));
+
+/** Xác thực chữ ký webhook PayOS gửi về; ném lỗi nếu sai. */
 export const verifyWebhook = (body) => getClient().webhooks.verify(body);
 
-/** Huỷ link thanh toán (không ném lỗi nếu link không còn). */
+/** Huỷ link thanh toán trên PayOS (không ném lỗi nếu link không còn hoặc đã hủy). */
 export async function cancelPaymentLink(orderCode, reason = 'Nguoi dung huy') {
   try {
     await getClient().paymentRequests.cancel(Number(orderCode), reason);

@@ -4,6 +4,7 @@ import { HttpError } from '../utils/httpError.js';
 import { ok, asyncHandler } from '../utils/response.js';
 import { ticketsWithQr } from '../services/ticket.service.js';
 import { emitSeatRows } from '../sockets/seat.socket.js';
+import { getAdminOrderPaymentInfo } from '../utils/payerInfo.js';
 
 export const myTickets = asyncHandler(async (req, res) => ok(res, await ticketsWithQr('o.UserId = @UserId', { UserId: req.user.userId })));
 
@@ -25,7 +26,20 @@ export const refundOrder = (isAdmin) =>
   asyncHandler(async (req, res) => {
     const orderId = toId(req.params.id);
     const seats = await query(`SELECT ShowtimeId, SeatId FROM Tickets WHERE OrderId = @Id AND Status = 'VALID'`, { Id: orderId });
+    const [orderRow] = await query(`SELECT OrderCode, TotalAmount FROM Orders WHERE OrderId = @Id`, { Id: orderId });
     await callProc('sp_RefundOrder', { OrderId: orderId, UserId: req.user.userId, IsAdmin: isAdmin, Reason: req.body?.reason ?? null });
     emitSeatRows('seat:released', seats);
-    ok(res, null, 'Đã hoàn vé. Tiền sẽ được hoàn lại theo chính sách của ban tổ chức.');
+
+    let refundInfo = null;
+    if (isAdmin && orderRow) {
+      const paymentInfo = await getAdminOrderPaymentInfo(orderId, Number(orderRow.orderCode), orderRow.totalAmount).catch(() => null);
+      refundInfo = {
+        orderId,
+        orderCode: Number(orderRow.orderCode),
+        amount: Number(orderRow.totalAmount),
+        paymentInfo,
+      };
+    }
+
+    ok(res, refundInfo, 'Đã hoàn vé và giải phóng ghế.');
   });
