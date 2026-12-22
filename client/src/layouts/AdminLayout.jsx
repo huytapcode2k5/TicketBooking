@@ -147,7 +147,7 @@ export default function AdminLayout() {
 
       {/* Admin Content Area with Top Utility Bar */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-14 border-b border-white/10 px-6 flex items-center justify-between bg-surface/40 backdrop-blur-sm">
+        <header className="sticky top-0 z-40 h-14 border-b border-white/10 px-6 flex items-center justify-between bg-surface/85 backdrop-blur-md">
           <div className="text-xs text-slate-400 font-medium hidden sm:block">
             Hệ thống Quản trị & Điều hành TicketHub
           </div>

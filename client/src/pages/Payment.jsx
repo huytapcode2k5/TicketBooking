@@ -20,6 +20,9 @@ import {
   Info
 } from 'lucide-react';
 
+// Gộp request đang chạy theo orderId để React StrictMode không gửi 2 lần song song lên PayOS
+const pendingCreateRequests = new Map();
+
 export default function Payment() {
   const { orderId } = useParams();
   const navigate = useNavigate();
@@ -39,7 +42,19 @@ export default function Payment() {
     let alive = true;
     setPay(null);
     setError('');
-    api.post('/payments/create', { orderId: Number(orderId), provider: 'PAYOS' })
+
+    const key = String(orderId);
+    let req = pendingCreateRequests.get(key);
+    if (!req) {
+      req = api
+        .post('/payments/create', { orderId: Number(orderId), provider: 'PAYOS' })
+        .finally(() => {
+          pendingCreateRequests.delete(key);
+        });
+      pendingCreateRequests.set(key, req);
+    }
+
+    req
       .then((r) => alive && setPay(r.data))
       .catch((e) => {
         if (!alive) return;
