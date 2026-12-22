@@ -98,49 +98,82 @@ async function confirmPayment({ orderCode, amount, providerRef, raw }) {
   return result;
 }
 
+const inFlightPayments = new Map(); // orderId -> Promise (chống tạo trùng khi client gửi 2 request đồng thời)
+
 /** POST /api/payments/create { orderId } - tạo link & mã VietQR PayOS cho đơn PENDING của chính user. */
 export const createPayment = asyncHandler(async (req, res) => {
   const { orderId } = req.body;
-  const [order] = await query('SELECT OrderId, OrderCode, TotalAmount, Status, ExpiresAt FROM Orders WHERE OrderId = @Id AND UserId = @UserId', {
-    Id: orderId, UserId: req.user.userId,
-  });
-  if (!order) throw new HttpError(404, 'Không tìm thấy đơn hàng.');
-  if (order.status !== 'PENDING') throw new HttpError(400, 'Đơn hàng không còn ở trạng thái chờ thanh toán.');
-  if (new Date(order.expiresAt) <= new Date()) throw new HttpError(400, 'Đơn hàng đã hết hạn giữ chỗ. Vui lòng chọn lại ghế.');
+  const userId = req.user.userId;
 
-  const base = { provider: 'PAYOS', orderId: order.orderId, orderCode: Number(order.orderCode), amount: order.totalAmount, expiresAt: order.expiresAt };
+  let task = inFlightPayments.get(orderId);
+  let isOwner = false;
 
-  // Đã có link PayOS đang chờ thì dùng lại, tránh tạo trùng
-  const [existing] = await query(
-    `SELECT TOP 1 PaymentId, CheckoutUrl, RawPayload FROM Payments
-     WHERE OrderId = @Id AND Provider = 'PAYOS' AND Status = 'PENDING' AND CheckoutUrl IS NOT NULL ORDER BY PaymentId DESC`,
-    { Id: order.orderId },
-  );
-  if (existing) {
-    return ok(res, { ...base, checkoutUrl: existing.checkoutUrl, ...JSON.parse(existing.rawPayload ?? '{}') });
+  if (!task) {
+    isOwner = true;
+    task = (async () => {
+      const [order] = await query('SELECT OrderId, OrderCode, TotalAmount, Status, ExpiresAt FROM Orders WHERE OrderId = @Id AND UserId = @UserId', {
+        Id: orderId, UserId: userId,
+      });
+      if (!order) throw new HttpError(404, 'Không tìm thấy đơn hàng.');
+      if (order.status !== 'PENDING') throw new HttpError(400, 'Đơn hàng không còn ở trạng thái chờ thanh toán.');
+      if (new Date(order.expiresAt) <= new Date()) throw new HttpError(400, 'Đơn hàng đã hết hạn giữ chỗ. Vui lòng chọn lại ghế.');
+
+      const base = { provider: 'PAYOS', orderId: order.orderId, orderCode: Number(order.orderCode), amount: order.totalAmount, expiresAt: order.expiresAt };
+
+      // Đã có link PayOS đang chờ thì dùng lại, tránh tạo trùng
+      const [existing] = await query(
+        `SELECT TOP 1 PaymentId, CheckoutUrl, RawPayload FROM Payments
+         WHERE OrderId = @Id AND Provider = 'PAYOS' AND Status = 'PENDING' AND CheckoutUrl IS NOT NULL ORDER BY PaymentId DESC`,
+        { Id: order.orderId },
+      );
+      if (existing) {
+        return { data: { ...base, checkoutUrl: existing.checkoutUrl, ...JSON.parse(existing.rawPayload ?? '{}') }, status: 200, message: 'OK' };
+      }
+
+      let link;
+      try {
+        link = await createPaymentLink(base);
+      } catch (e) {
+        if (e instanceof HttpError) throw e;
+        // Phòng trường hợp có request khác vừa tạo & lưu kịp vào DB
+        const [retryExisting] = await query(
+          `SELECT TOP 1 PaymentId, CheckoutUrl, RawPayload FROM Payments
+           WHERE OrderId = @Id AND Provider = 'PAYOS' AND Status = 'PENDING' AND CheckoutUrl IS NOT NULL ORDER BY PaymentId DESC`,
+          { Id: order.orderId },
+        );
+        if (retryExisting) {
+          return { data: { ...base, checkoutUrl: retryExisting.checkoutUrl, ...JSON.parse(retryExisting.rawPayload ?? '{}') }, status: 200, message: 'OK' };
+        }
+        throw new HttpError(502, `PayOS từ chối tạo giao dịch: ${e.message || 'không rõ lý do'}`);
+      }
+
+      const info = {
+        qrCode: link.qrCode,
+        accountNumber: link.accountNumber,
+        accountName: link.accountName,
+        bin: link.bin,
+        description: link.description,
+      };
+
+      await query(
+        `INSERT INTO Payments (OrderId, Provider, ProviderRef, CheckoutUrl, Amount, Status, RawPayload) VALUES (@OrderId, 'PAYOS', @Ref, @Url, @Amount, 'PENDING', @Raw)`,
+        { OrderId: order.orderId, Ref: link.paymentLinkId, Url: link.checkoutUrl, Amount: order.totalAmount, Raw: JSON.stringify(info) },
+      );
+      return { data: { ...base, checkoutUrl: link.checkoutUrl, ...info }, status: 201, message: 'Đã tạo thanh toán PayOS' };
+    })().finally(() => {
+      inFlightPayments.delete(orderId);
+    });
+
+    inFlightPayments.set(orderId, task);
   }
 
-  let link;
-  try {
-    link = await createPaymentLink(base);
-  } catch (e) {
-    if (e instanceof HttpError) throw e;
-    throw new HttpError(502, `PayOS từ chối tạo giao dịch: ${e.message || 'không rõ lý do'}`);
+  const out = await task;
+  if (!isOwner) {
+    // Kiểm tra quyền sở hữu nếu request thứ hai ăn theo promise đang chạy
+    const [own] = await query('SELECT OrderId FROM Orders WHERE OrderId = @Id AND UserId = @UserId', { Id: orderId, UserId: userId });
+    if (!own) throw new HttpError(404, 'Không tìm thấy đơn hàng.');
   }
-
-  const info = {
-    qrCode: link.qrCode,
-    accountNumber: link.accountNumber,
-    accountName: link.accountName,
-    bin: link.bin,
-    description: link.description,
-  };
-
-  await query(
-    `INSERT INTO Payments (OrderId, Provider, ProviderRef, CheckoutUrl, Amount, Status, RawPayload) VALUES (@OrderId, 'PAYOS', @Ref, @Url, @Amount, 'PENDING', @Raw)`,
-    { OrderId: order.orderId, Ref: link.paymentLinkId, Url: link.checkoutUrl, Amount: order.totalAmount, Raw: JSON.stringify(info) },
-  );
-  ok(res, { ...base, checkoutUrl: link.checkoutUrl, ...info }, 'Đã tạo thanh toán PayOS', 201);
+  ok(res, out.data, out.message, out.status);
 });
 
 /**
