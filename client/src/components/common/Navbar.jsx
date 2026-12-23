@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
-import { Link, NavLink, useNavigate, useSearchParams } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext.jsx';
 import { imgUrl } from '../../utils/format.js';
 import NotificationBell from './NotificationBell.jsx';
+import SearchBox from './SearchBox.jsx';
 import { 
   Ticket, 
   Film, 
@@ -19,25 +20,7 @@ import {
 export default function Navbar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const urlQ = searchParams.get('q') || '';
-  const [q, setQ] = useState(urlQ);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  useEffect(() => {
-    setQ(urlQ);
-  }, [urlQ]);
-
-  const search = (e) => {
-    e.preventDefault();
-    if (q.trim()) {
-      navigate(`/?q=${encodeURIComponent(q.trim())}`);
-      setMobileMenuOpen(false);
-    } else {
-      navigate('/');
-      setMobileMenuOpen(false);
-    }
-  };
 
   const navLinkClass = ({ isActive }) =>
     `inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-200 ${
@@ -65,21 +48,11 @@ export default function Navbar() {
         </Link>
 
         {/* Global Search Box */}
-        <form onSubmit={search} className="flex-1 max-w-md hidden md:block relative">
-          <div className="relative flex items-center">
-            <Search className="absolute left-3.5 h-4 w-4 text-slate-400 pointer-events-none" />
-            <input
-              type="text"
-              className="w-full rounded-full bg-surface2/90 border border-white/10 pl-10 pr-12 py-2 text-sm text-slate-100 placeholder:text-slate-400 transition-all focus:outline-none focus:border-accent/80 focus:ring-2 focus:ring-accent/20 focus:bg-surface2"
-              placeholder="Tìm kiếm phim, rạp chiếu, ca nhạc..."
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-            />
-            <kbd className="absolute right-3.5 hidden lg:inline-flex items-center gap-0.5 rounded border border-white/10 bg-white/5 px-1.5 py-0.5 text-[10px] font-mono text-slate-400">
-              ↵
-            </kbd>
-          </div>
-        </form>
+        <SearchBox
+          className="flex-1 max-w-md hidden md:block"
+          inputClass="w-full rounded-full bg-surface2/90 border border-white/10 pl-10 pr-11 py-2 text-sm text-slate-100 placeholder:text-slate-400 transition-all focus:outline-none focus:border-accent/80 focus:ring-2 focus:ring-accent/20 focus:bg-surface2"
+          placeholder="Tìm phim, đạo diễn, diễn viên..."
+        />
 
         {/* Desktop Navigation Links */}
         <nav className="hidden lg:flex items-center gap-2">
@@ -169,16 +142,12 @@ export default function Navbar() {
       {/* Mobile Menu Dropdown */}
       {mobileMenuOpen && (
         <div className="lg:hidden border-t border-white/10 bg-surface/95 backdrop-blur-xl px-4 py-4 space-y-3">
-          <form onSubmit={search} className="relative">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-            <input
-              type="text"
-              className="input !pl-10 !py-2 text-sm"
-              placeholder="Tìm phim, sự kiện..."
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-            />
-          </form>
+          <SearchBox
+            className="md:hidden"
+            inputClass="input !pl-10 !pr-11 !py-2 text-sm"
+            placeholder="Tìm phim, sự kiện..."
+            onDone={() => setMobileMenuOpen(false)}
+          />
           <div className="flex flex-col gap-1.5 pt-2">
             <Link
               to="/"

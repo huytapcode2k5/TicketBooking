@@ -23,16 +23,18 @@ export const listMovies = asyncHandler(async (req, res) => {
     AND (@CinemaId IS NULL OR EXISTS (SELECT 1 FROM Showtimes st JOIN Rooms r ON r.RoomId = st.RoomId
          WHERE st.MovieId = m.MovieId AND r.CinemaId = @CinemaId AND st.Status = 'SCHEDULED'))`;
   const items = await query(
-    `SELECT m.MovieId, m.Title, m.PosterUrl, m.BannerUrl, m.DurationMin, m.AgeRating, m.Status, m.ReleaseDate,
+    `SELECT m.MovieId, m.Title, m.PosterUrl, m.BannerUrl, m.TrailerUrl, m.DurationMin, m.AgeRating, m.Status, m.ReleaseDate,
             ${GENRES_SQL} AS Genres,
             (SELECT MIN(sp.Price) FROM Showtimes st JOIN ShowtimePrices sp ON sp.ShowtimeId = st.ShowtimeId
               WHERE st.MovieId = m.MovieId AND st.Status = 'SCHEDULED' AND st.StartTime > SYSUTCDATETIME()) AS MinPrice,
+            (SELECT MIN(st.StartTime) FROM Showtimes st WHERE st.MovieId = m.MovieId AND st.Status = 'SCHEDULED' AND st.StartTime > SYSUTCDATETIME()) AS NextShowtime,
             (SELECT AVG(CAST(Rating AS FLOAT)) FROM Reviews r WHERE r.MovieId = m.MovieId) AS AvgRating,
             (SELECT COUNT(*) FROM vw_ShowtimeSummary v WHERE v.MovieId = m.MovieId AND v.Status = 'SCHEDULED' AND v.StartTime > SYSUTCDATETIME()
                AND v.SoldSeats >= v.TotalSeats) AS SoldOutShowtimes,
             (SELECT COUNT(*) FROM vw_ShowtimeSummary v WHERE v.MovieId = m.MovieId AND v.Status = 'SCHEDULED' AND v.StartTime > SYSUTCDATETIME()) AS UpcomingShowtimes
      FROM Movies m WHERE ${where}
-     ORDER BY m.ReleaseDate DESC, m.MovieId DESC
+     ORDER BY CASE WHEN @Q IS NULL OR m.Title COLLATE SQL_Latin1_General_CP1_CI_AI LIKE @Q + '%' THEN 0 WHEN m.Title COLLATE SQL_Latin1_General_CP1_CI_AI LIKE '%' + @Q + '%' THEN 1 ELSE 2 END, -- tên khớp lên trước, rồi mới tới đạo diễn, diễn viên
+              m.ReleaseDate DESC, m.MovieId DESC
      OFFSET @Offset ROWS FETCH NEXT @Limit ROWS ONLY`,
     params,
   );
