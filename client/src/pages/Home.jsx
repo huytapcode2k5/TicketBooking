@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { api } from '../api/axios.js';
 import MovieCard from '../components/movie/MovieCard.jsx';
+import HeroRing, { clipOf } from '../components/home/HeroRing.jsx';
 import Spinner from '../components/common/Spinner.jsx';
 import { imgUrl, vnd } from '../utils/format.js';
 import { 
@@ -39,14 +40,32 @@ export default function Home() {
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [featured, setFeatured] = useState(null);
+  const [heroEvents, setHeroEvents] = useState(null); // null = đang tải, [] = không có gì để hiện
+  const listRef = useRef(null);
+  const showHero = !q && !params.get('status') && !params.get('cinemaId') && heroEvents?.length !== 0;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
     api.get('/genres').then((r) => setGenres(r.data)).catch(() => {});
     api.get('/cinemas').then((r) => setCinemas(r.data)).catch(() => {});
-    // Tự động lấy phim/sự kiện tiêu điểm tuần được đặt nhiều vé nhất
-    api.get('/movies/featured').then((r) => setFeatured(r.data)).catch(() => {});
+    // Vòng màn hình đầu trang: phim/sự kiện tiêu điểm tuần (được đặt nhiều vé nhất) đứng trước
+    Promise.all([api.get('/movies?limit=50'), api.get('/movies/featured').catch(() => ({ data: null }))])
+      .then(([list, top]) => {
+        const first = top.data;
+        const all = list.data.items.filter((m) => m.status !== 'ENDED');
+        // Đủ phim có video thì vòng chỉ chiếu các phim đó, không thì dùng poster của mọi sự kiện
+        const clips = all.filter(clipOf);
+        const live = clips.length >= 6 ? clips : all;
+        const ordered = [...live].sort((a, b) => (b.movieId === first?.movieId) - (a.movieId === first?.movieId)).slice(0, 12);
+        // Ít sự kiện quá thì lặp lại cho đủ một vòng
+        const full = [];
+        while (ordered.length && full.length < 8) full.push(...ordered);
+        const ring = ordered.length >= 8 ? ordered : full;
+        setFeatured(first);
+        setHeroEvents(ring.map((m, i) => ({ ...m, key: `${m.movieId}-${i}` })));
+      })
+      .catch(() => setHeroEvents([]));
   }, []);
 
   useEffect(() => {
@@ -83,84 +102,19 @@ export default function Home() {
 
   return (
     <div className="space-y-10">
-      {/* Cinematic Hero Spotlight */}
-      {featured && !q && (
-        <section className="relative overflow-hidden rounded-3xl min-h-[380px] sm:min-h-[440px] flex items-end border border-white/10 shadow-2xl bg-surface group">
-          {/* Background Poster/Banner - HD Sharp Rendering */}
-          <img
-            src={imgUrl(featured.bannerUrl || featured.posterUrl)}
-            alt={featured.title}
-            className="absolute inset-0 h-full w-full object-cover object-center scale-100 group-hover:scale-105 transition-transform duration-700 opacity-80 brightness-[1.05] contrast-[1.05]"
-          />
-
-          {/* Vignette Gradients - Giữ sáng rõ nét ảnh, chỉ làm mờ nhẹ phần chữ */}
-          <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/60 to-transparent" />
-          <div className="absolute inset-0 bg-gradient-to-r from-bg via-bg/40 to-transparent" />
-
-          {/* Hero Content */}
-          <div className="relative p-6 sm:p-10 max-w-2xl space-y-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 backdrop-blur-md border border-white/15 px-2.5 py-1 text-xs font-medium text-white">
-                <Flame className="h-3.5 w-3.5 text-accent" />
-                <span>Tiêu điểm tuần</span>
-                {featured.weeklyBookedCount > 0 ? (
-                  <span className="text-slate-300">
-                    · {featured.weeklyBookedCount} vé tuần này
-                  </span>
-                ) : featured.totalBookedCount > 0 ? (
-                  <span className="text-slate-300">
-                    · {featured.totalBookedCount} vé đã đặt
-                  </span>
-                ) : null}
-              </span>
-
-              {featured.ageRating && (
-                <span className="rounded-lg bg-black/60 backdrop-blur-md px-2 py-0.5 text-xs font-semibold text-slate-200 border border-white/10">
-                  {featured.ageRating}
-                </span>
-              )}
-
-              {featured.durationMin && (
-                <span className="flex items-center gap-1 text-xs text-slate-300 bg-black/40 backdrop-blur-md px-2 py-0.5 rounded-lg border border-white/10">
-                  <Clock className="h-3 w-3 text-slate-400" />
-                  <span>{featured.durationMin} phút</span>
-                </span>
-              )}
-            </div>
-
-            <h1 className="font-display font-black text-3xl sm:text-5xl text-white tracking-tight leading-tight">
-              {featured.title}
-            </h1>
-
-            <p className="text-sm sm:text-base text-slate-300 line-clamp-2 leading-relaxed max-w-xl font-normal">
-              {featured.description || featured.genres || 'Trải nghiệm suất chiếu điện ảnh mãn nhãn với công nghệ âm thanh vòm sống động.'}
-            </p>
-
-            <div className="pt-2 flex flex-wrap items-center gap-3">
-              <Link
-                to={`/events/${featured.movieId}`}
-                className="btn-primary !px-6 !py-3 text-sm font-semibold inline-flex items-center gap-2.5 rounded-xl shadow-sm active:scale-[0.98]"
-              >
-                <Ticket className="h-4 w-4" />
-                <span>Đặt vé ngay</span>
-                <ArrowRight className="h-4 w-4 opacity-70" />
-              </Link>
-
-              {featured.minPrice != null && (
-                <div className="px-3.5 py-2.5 rounded-xl bg-black/40 backdrop-blur-md border border-white/10 text-xs sm:text-sm flex items-center gap-2 text-slate-300">
-                  <span>Giá từ</span>
-                  <span className="font-mono font-semibold text-white">
-                    {vnd(featured.minPrice)}
-                  </span>
-                </div>
-              )}
-            </div>
-          </div>
-        </section>
+      {/* Vòng màn hình chiếu trailer; ẩn khi đang tìm kiếm hoặc vào từ link lọc sẵn để thấy ngay kết quả */}
+      {showHero && (
+        <div className="dm dm-home">
+          {heroEvents ? (
+            <HeroRing pinned events={heroEvents} featuredId={featured?.movieId} onSeeAll={() => listRef.current?.scrollIntoView({ behavior: 'smooth' })} />
+          ) : (
+            <div className="dm-home-wait" />
+          )}
+        </div>
       )}
 
       {/* Filter and Browse Section */}
-      <section className="space-y-6">
+      <section ref={listRef} className="space-y-6 scroll-mt-24">
         {/* Status Tabs & Cinema Selection Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-1.5 rounded-xl bg-surface2/50 border border-white/5">
           {/* Status Tabs */}
