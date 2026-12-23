@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../../api/axios.js';
 import Spinner from '../../components/common/Spinner.jsx';
-import { Modal, Field, Badge, PageHeader, Notice, ImageField, clean, nullify, AdminEditingBadge, AdminEditingAlert } from '../../components/admin/AdminUI.jsx';
+import { Modal, Field, Badge, PageHeader, Notice, ImageField, TrailerField, clean, nullify, AdminEditingBadge, AdminEditingAlert } from '../../components/admin/AdminUI.jsx';
 import { useAdminPresence } from '../../hooks/useAdminPresence.js';
 import { imgUrl } from '../../utils/format.js';
 
@@ -144,7 +144,7 @@ function EventForm({ editing, genres, presence, onClose, onSaved }) {
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                     <Field label="Ngày khởi chiếu / diễn ra"><input className="input" type="date" value={f.releaseDate} onChange={set('releaseDate')} /></Field>
-                    <Field label="Link trailer (YouTube...)"><input className="input" value={f.trailerUrl} onChange={set('trailerUrl')} /></Field>
+                    <TrailerField value={f.trailerUrl} onChange={(v) => setF({ ...f, trailerUrl: v })} />
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                     <ImageField label="Poster (dọc)" value={f.posterUrl} onChange={(v) => setF({ ...f, posterUrl: v })} />

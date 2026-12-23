@@ -32,13 +32,12 @@ export default function Login() {
       <div className="w-full max-w-md space-y-6">
         {/* Brand Header */}
         <div className="text-center space-y-2">
-          <Link to="/" className="inline-flex items-center gap-2 group">
-            <div className="h-10 w-10 rounded-xl bg-accent flex items-center justify-center text-white shadow-sm transition-transform">
-              <Ticket className="h-5 w-5" />
-            </div>
-            <span className="font-display font-black text-2xl tracking-tight text-white">
-              Ticket<span className="text-accent">Hub</span>
-            </span>
+          <Link to="/" className="inline-flex items-center justify-center group">
+            <img
+              src="/logo.png"
+              alt="TicketHub"
+              className="h-11 w-auto object-contain transition-transform group-hover:scale-[1.03]"
+            />
           </Link>
           <h1 className="font-display font-extrabold text-2xl text-white">Đăng nhập tài khoản</h1>
           <p className="text-xs sm:text-sm text-slate-400">

@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import { fmtDateTime, imgUrl, vnd } from '../../utils/format.js';
 import Poster, { styleOf } from './Poster.jsx';
 import './hero.css';
@@ -13,10 +13,12 @@ const linkOf = (m) => (m.movieId ? `/events/${m.movieId}` : '/');
 const CRUISE = 10; // tốc độ tự xoay, độ/giây
 const PLAY_WITHIN = 0.42; // cos góc: chỉ chiếu video ở các tấm quay về phía người xem (khoảng 65 độ mỗi bên)
 
-/** Link video chiếu được trực tiếp (.webm/.mp4), có thể kèm đoạn cần chiếu "#t=60,72". Link YouTube trả về null. */
+/** Link video chiếu trực tiếp (.mp4/.webm/.mov/.ogg/.m4v), bao gồm video upload ở /uploads/... và có thể kèm "#t=60,72". */
 export function clipOf(m) {
-  const hit = (m.trailerUrl || '').match(/^(.+\.(?:webm|mp4))(?:#t=([\d.]+)(?:,([\d.]+))?)?$/i);
-  return hit ? { src: hit[1], from: Number(hit[2] || 0), to: hit[3] ? Number(hit[3]) : null } : null;
+  const raw = String(m?.trailerUrl || '').trim();
+  if (!raw) return null;
+  const hit = raw.match(/^(.+\.(?:webm|mp4|m4v|ogg|mov)(?:\?[^#]*)?)(?:#t=([\d.]+)(?:,([\d.]+))?)?$/i);
+  return hit ? { src: imgUrl(hit[1]), from: Number(hit[2] || 0), to: hit[3] ? Number(hit[3]) : null } : null;
 }
 
 // Màu ánh sáng hắt ra từ màn hình, theo tông của từng phim
@@ -51,15 +53,16 @@ const RingCard = memo(function RingCard({ e, i, step, isFront, onPick }) {
 });
 
 /** Bật/tắt video theo góc của tấm; video chỉ được tải khi tấm lần đầu quay ra trước. */
-function setPlaying(v, on) {
+function setPlaying(v, on, shouldUnmute = false) {
   if (on && !v.src) {
     const from = Number(v.dataset.from);
     const to = Number(v.dataset.to) || null;
-    v.src = `${v.dataset.src}#t=${from}`;
+    v.src = from > 0 ? `${v.dataset.src}#t=${from}` : v.dataset.src;
     v.addEventListener('timeupdate', () => { if (to && v.currentTime >= to) v.currentTime = from; });
     v.addEventListener('ended', () => { v.currentTime = from; v.play().catch(() => {}); });
     v.addEventListener('playing', () => v.classList.add('is-on'));
   }
+  v.muted = !shouldUnmute;
   if (on && v.paused) v.play().catch(() => {});
   if (!on && v.src && !v.paused) v.pause();
 }
@@ -78,10 +81,12 @@ export default function HeroRing({ events, featuredId, header = null, pinned = f
   const stage = useRef(null);
   const ring = useRef(null);
   // Trạng thái chuyển động, để ngoài React vì đổi mỗi khung hình
-  const s = useRef({ rot: 0, vel: 0, goal: null, hold: 0, drag: null, moved: false, front: 0, playing: true });
+  const s = useRef({ rot: 0, vel: 0, goal: null, hold: 0, drag: null, moved: false, front: 0, playing: true, muted: true });
   const [front, setFront] = useState(0);
   const [spinning, setSpinning] = useState(() => !calm());
+  const [muted, setMuted] = useState(true);
   s.current.playing = spinning;
+  s.current.muted = muted;
   const m = events[front] ?? events[0];
   const [ambient, setAmbient] = useState([m, m]); // [cũ, mới] để chuyển nền mượt
   useEffect(() => { setAmbient(([, cur]) => [cur, m]); }, [m]);
@@ -111,14 +116,14 @@ export default function HeroRing({ events, featuredId, header = null, pinned = f
       const c = s.current;
       const r = wrap.current.getBoundingClientRect();
       if (r.bottom < 0) { // đã cuộn qua: dừng video, khỏi vẽ
-        if (shown) films.forEach((v) => v && setPlaying(v, false));
+        if (shown) films.forEach((v) => v && setPlaying(v, false, false));
         shown = false;
         return;
       }
       shown = true;
       if (!still && now > nextCheck) {
         nextCheck = now + 250;
-        films.forEach((v, i) => v && setPlaying(v, Math.cos(((i * step - c.rot) * Math.PI) / 180) > PLAY_WITHIN));
+        films.forEach((v, i) => v && setPlaying(v, Math.cos(((i * step - c.rot) * Math.PI) / 180) > PLAY_WITHIN, !c.muted && i === c.front));
       }
 
       if (c.drag) {
@@ -204,7 +209,7 @@ export default function HeroRing({ events, featuredId, header = null, pinned = f
         {header}
 
         <div className="dm-hero-text" ref={text}>
-          <h1>Tối nay xem gì?</h1>
+          <h1>Hôm nay xem gì?</h1>
           <p>{hasClips ? 'Phim đang chiếu thử ngay trên các màn hình bên dưới. Thấy thích thì bấm vào chọn ghế.' : 'Chọn suất, chọn ghế rồi nhận vé QR ngay trên điện thoại.'}</p>
         </div>
 
@@ -224,6 +229,11 @@ export default function HeroRing({ events, featuredId, header = null, pinned = f
           <div className="dm-row">
             <Link to={linkOf(m)} className="dm-btn is-hot">Đặt vé phim này</Link>
             {onSeeAll && <button type="button" className="dm-btn is-glass" onClick={onSeeAll}>Xem tất cả phim</button>}
+            {hasClips && (
+              <button type="button" className="dm-round" onClick={() => setMuted((v) => !v)} aria-label={muted ? 'Bật tiếng trailer' : 'Tắt tiếng trailer'} title={muted ? 'Bật tiếng trailer' : 'Tắt tiếng trailer'}>
+                {muted ? <VolumeX /> : <Volume2 />}
+              </button>
+            )}
             <button type="button" className="dm-round" onClick={() => setSpinning((v) => !v)} aria-label={spinning ? 'Dừng xoay' : 'Tự xoay'} title={spinning ? 'Dừng xoay' : 'Tự xoay'}>
               {spinning ? <Pause /> : <Play />}
             </button>

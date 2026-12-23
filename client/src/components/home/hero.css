@@ -1,11 +1,12 @@
 /* Vòng poster 3D ở đầu trang chủ. Mọi class bắt đầu bằng dm- để không ảnh hưởng các trang khác. */
-@import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
 
 .dm {
   --night: #0b1130;
   --gut: clamp(20px, 4vw, 64px);
-  --wide: 'Archivo', 'Be Vietnam Pro', sans-serif;
-  font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+  --wide: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --sans: 'Plus Jakarta Sans', Inter, system-ui, sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+  font-family: var(--sans);
   color: var(--night);
   background: var(--night);
   overflow-x: clip;
@@ -13,61 +14,74 @@
 .dm-wait { min-height: 100svh; display: grid; place-items: center; color: #fff; }
 .dm-wrap { max-width: 1320px; margin-inline: auto; padding-inline: var(--gut); }
 .dm h1, .dm h2, .dm h3 {
-  font-family: var(--wide); font-stretch: 125%; font-weight: 900;
-  letter-spacing: -0.03em; line-height: 1.12; text-wrap: balance; margin: 0;
+  font-family: var(--wide);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  text-wrap: balance;
+  margin: 0;
 }
-.dm h2 { font-size: clamp(2rem, 5.2vw, 4.6rem); }
-.dm p { line-height: 1.6; text-wrap: pretty; }
-.dm :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+.dm h2 { font-size: clamp(1.75rem, 3.6vw, 3rem); }
+.dm p { line-height: 1.55; text-wrap: pretty; }
+.dm :focus-visible { outline: 2px solid #38bdf8; outline-offset: 3px; }
 
 .dm-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 10px 26px;
-  border-radius: 99px; font-weight: 600; font-size: 1rem; white-space: nowrap; transition: transform .2s, background-color .9s, color .9s;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 42px; padding: 9px 22px;
+  border-radius: 12px;
+  font-family: var(--sans); font-weight: 700; font-size: 0.875rem; line-height: 1.25rem;
+  letter-spacing: 0.01em; white-space: nowrap;
+  transition: transform .2s, background-color .25s, color .25s, box-shadow .25s;
 }
-.dm-btn:hover { transform: translateY(-2px); }
-.dm-btn:active { transform: scale(.98); }
-.dm-btn svg { width: 17px; height: 17px; }
-.dm-btn.is-line { border: 1.5px solid color-mix(in srgb, currentColor 45%, transparent); }
+.dm-btn:hover { transform: translateY(-1px); }
+.dm-btn:active { transform: scale(.97); }
+.dm-btn svg { width: 16px; height: 16px; }
+.dm-btn.is-line { border: 1px solid color-mix(in srgb, currentColor 35%, transparent); }
 .dm-btn.is-dark { background: var(--night); color: #fff; }
 .dm-btn.is-white { background: #fff; color: var(--night); }
-.dm-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.dm-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; }
 
 /* ---------- Poster ---------- */
-.dm-poster { position: relative; display: block; aspect-ratio: 2 / 3; border-radius: 14px; overflow: hidden; container-type: inline-size; background: #ddd; }
+.dm-poster { position: relative; display: block; aspect-ratio: 2 / 3; border-radius: 14px; overflow: hidden; container-type: inline-size; background: #11172a; }
 .dm-poster svg, .dm-poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .dm-poster-title {
   position: absolute; inset-inline: 7cqw; display: grid; text-align: left;
-  font-family: var(--wide); font-stretch: 112%; font-weight: 900; font-size: 14cqw; line-height: 1.12; letter-spacing: -0.035em;
+  font-family: var(--wide); font-weight: 800; font-size: 13cqw; line-height: 1.15; letter-spacing: -0.025em;
 }
-.dm-poster-title.is-big { font-size: 25cqw; line-height: 1.06; }
+.dm-poster-title.is-big { font-size: 21cqw; line-height: 1.08; }
 .dm-poster-title.is-top { top: 7cqw; }
 .dm-poster-title.is-bottom { bottom: 8cqw; }
 
 /* ---------- Vòng màn hình ---------- */
 .dm-hero { color: #fff; background: #05070f; --glow: #5aa9ff; }
-.dm-hero-pin { position: relative; height: 100svh; min-height: 620px; overflow: hidden; display: flex; flex-direction: column; isolation: isolate; }
+.dm-hero-pin { position: relative; height: 100svh; min-height: 600px; overflow: hidden; display: flex; flex-direction: column; isolation: isolate; }
 .dm-hero-pin > * { position: relative; }
 
 /* ánh sáng nền lấy từ chính cảnh phim đang đứng trước */
 .dm-hero .dm-ambient { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
-.dm-ambient img { position: absolute; inset: -12%; width: 124%; height: 124%; object-fit: cover; filter: blur(70px) saturate(1.7) brightness(.62); content-visibility: visible; }
+.dm-ambient img { position: absolute; inset: -12%; width: 124%; height: 124%; object-fit: cover; filter: blur(70px) saturate(1.5) brightness(.58); content-visibility: visible; }
 .dm-ambient .is-new { animation: dm-in 1.4s ease both; }
 @keyframes dm-in { from { opacity: 0; } }
 .dm-ambient::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#05070fd9, #05070f66 34%, #05070f59 58%, #05070f); }
 
 .dm-nav { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 16px var(--gut); z-index: 3; }
-.dm-brand { font-family: var(--wide); font-stretch: 125%; font-weight: 900; font-size: 1.35rem; letter-spacing: -0.03em; }
+.dm-brand { font-family: var(--wide); font-weight: 800; font-size: 1.25rem; letter-spacing: -0.025em; }
 .dm-nav nav { display: flex; gap: 28px; font-weight: 500; }
 .dm-nav nav a { padding-block: 10px; }
 .dm-nav nav a:hover { text-decoration: underline; text-underline-offset: 5px; }
-.dm-nav .dm-btn { min-height: 44px; padding: 8px 20px; }
+.dm-nav .dm-btn { min-height: 40px; padding: 8px 18px; }
 
-.dm-hero-text { text-align: center; padding: clamp(4px, 2svh, 24px) var(--gut) 0; z-index: 2; }
+.dm-hero-text { text-align: center; padding: clamp(10px, 2.2svh, 24px) var(--gut) 0; z-index: 2; }
 .dm-hero-text h1 {
-  font-size: clamp(2.3rem, min(6.6vw, 11.5svh), 6.6rem); line-height: 1.16;
-  background: linear-gradient(180deg, #fff 32%, #aeb9d6 78%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  font-size: clamp(1.85rem, min(3.8vw, 5.6svh), 3.15rem);
+  line-height: 1.15;
+  background: linear-gradient(180deg, #ffffff 35%, #cbd5e1 88%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
 }
-.dm-hero-text p { max-width: 90ch; margin: .6svh auto 0; font-size: clamp(1rem, 1.2vw, 1.12rem); color: #d3daeb; }
+.dm-hero-text p {
+  max-width: 68ch; margin: .55rem auto 0;
+  font-size: 0.9375rem; font-weight: 500; color: #cbd5e1;
+}
 
 .dm-stage { flex: 1; min-height: 0; container-type: size; display: grid; place-items: center; perspective: 1700px; perspective-origin: 50% 30%; cursor: grab; touch-action: pan-y; user-select: none; }
 .dm-stage:active { cursor: grabbing; }
@@ -77,43 +91,45 @@
   width: var(--w); aspect-ratio: 16 / 9; position: relative; transform-style: preserve-3d; top: calc(var(--w) * -.115);
   transform: translateZ(calc(var(--r) * -1)) rotateX(-4deg); will-change: transform;
 }
-.dm-ring-card { position: absolute; inset: 0; padding: 0; border-radius: 18px; cursor: inherit; background: #0b0f1c; transform: rotateY(var(--a)) translateZ(var(--r)); }
+.dm-ring-card { position: absolute; inset: 0; padding: 0; border-radius: 16px; overflow: hidden; cursor: inherit; background: #0b0f1c; transform: rotateY(var(--a)) translateZ(var(--r)); }
 .dm-ring-card[data-front='true'] { cursor: pointer; }
-.dm-ring-card > * { position: absolute; inset: 0; border-radius: 18px; }
+.dm-ring-card > * { position: absolute; inset: 0; border-radius: 16px; }
 .dm-ring-card .dm-poster { aspect-ratio: auto; background: #0b0f1c; }
 .dm-film { width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .6s ease; }
 .dm-film.is-on { opacity: 1; }
 .dm-card-name {
-  inset: auto 0 0 !important; border-radius: 0 0 18px 18px !important; padding: 34px 18px 13px; text-align: left; pointer-events: none;
-  font-family: var(--wide); font-stretch: 112%; font-weight: 800; font-size: clamp(.95rem, 1.5vw, 1.3rem); letter-spacing: -.02em; color: #fff;
-  background: linear-gradient(transparent, rgb(3 5 12 / .82));
+  inset: auto 0 0 !important; border-radius: 0 0 16px 16px !important; padding: 36px 18px 14px; text-align: left; pointer-events: none;
+  font-family: var(--wide); font-weight: 700; font-size: clamp(.875rem, 1.25vw, 1.08rem); line-height: 1.25; letter-spacing: -.015em; color: #fff;
+  background: linear-gradient(transparent, rgb(5 8 18 / .86));
+  text-shadow: 0 2px 8px rgb(0 0 0 / .6);
 }
 /* lớp kính: viền sáng phía trên và vệt phản chiếu chéo */
-.dm-gloss { pointer-events: none; box-shadow: inset 0 1px 0 rgb(255 255 255 / .55), inset 0 0 0 1px rgb(255 255 255 / .16); background: linear-gradient(112deg, rgb(255 255 255 / .26) 0 14%, rgb(255 255 255 / .07) 34%, transparent 34.4%); }
+.dm-gloss { pointer-events: none; box-shadow: inset 0 1px 0 rgb(255 255 255 / .45), inset 0 0 0 1px rgb(255 255 255 / .14); background: linear-gradient(112deg, rgb(255 255 255 / .2) 0 14%, rgb(255 255 255 / .05) 34%, transparent 34.4%); }
 .dm-dim { background: #05070f; opacity: 0; pointer-events: none; will-change: opacity; }
 /* tấm đứng trước: viền và quầng sáng theo màu phim */
-.dm-ring-card::before { content: ''; position: absolute; inset: 0; border-radius: 18px; opacity: 0; transition: opacity .6s ease; box-shadow: 0 0 0 2px color-mix(in srgb, var(--glow) 70%, #fff), 0 0 70px 4px color-mix(in srgb, var(--glow) 65%, transparent); pointer-events: none; }
+.dm-ring-card::before { content: ''; position: absolute; inset: 0; border-radius: 16px; opacity: 0; transition: opacity .6s ease; box-shadow: 0 0 0 2px color-mix(in srgb, var(--glow) 70%, #fff), 0 0 70px 4px color-mix(in srgb, var(--glow) 60%, transparent); pointer-events: none; }
 .dm-ring-card[data-front='true']::before { opacity: 1; }
 
 .dm-hero-foot { z-index: 3; padding: 4px var(--gut) clamp(12px, 2.4svh, 26px); display: grid; gap: 12px; justify-items: center; }
-.dm-now { display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 99px; background: rgb(12 17 32 / .78); box-shadow: inset 0 1px 0 rgb(255 255 255 / .3), inset 0 0 0 1px rgb(255 255 255 / .12); }
-.dm-now p { display: grid; text-align: center; width: min(400px, 58vw); line-height: 1.4; margin: 0; }
-.dm-now b { font-size: 1.12rem; }
-.dm-now span { font-size: .92rem; color: #c9d1e6; }
-.dm-now .dm-when { color: #fff; font-weight: 500; }
-.dm-round { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: rgb(255 255 255 / .1); box-shadow: inset 0 1px 0 rgb(255 255 255 / .34), inset 0 0 0 1px rgb(255 255 255 / .14); transition: background-color .2s; }
-.dm-round:hover, .dm-btn.is-glass:hover { background: rgb(255 255 255 / .2); }
-.dm-round svg { width: 20px; height: 20px; }
-.dm-btn.is-glass { background: rgb(255 255 255 / .1); color: #fff; box-shadow: inset 0 1px 0 rgb(255 255 255 / .34), inset 0 0 0 1px rgb(255 255 255 / .14); transition: transform .2s, background-color .2s; }
-.dm-btn.is-hot { color: #fff; background: linear-gradient(180deg, #ff6b83, #e3244a 62%, #c9163b); box-shadow: inset 0 1px 0 rgb(255 255 255 / .6), 0 12px 30px -10px #e3244a; }
-.dm-credit { font-size: .82rem; color: #aab4cf; margin: 0; }
+.dm-now { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 16px; background: rgb(17 23 42 / .82); backdrop-filter: blur(16px); box-shadow: inset 0 1px 0 rgb(255 255 255 / .2), inset 0 0 0 1px rgb(255 255 255 / .1); }
+.dm-now p { display: grid; text-align: center; width: min(380px, 56vw); line-height: 1.4; margin: 0; gap: 1px; }
+.dm-now b { font-family: var(--wide); font-size: 0.9375rem; font-weight: 700; letter-spacing: -0.015em; color: #fff; }
+.dm-now span { font-size: 0.75rem; color: #94a3b8; }
+.dm-now .dm-when { font-family: var(--mono); font-size: 0.75rem; color: #fbbf24; font-weight: 600; margin-top: 1px; }
+.dm-round { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: rgb(255 255 255 / .08); color: #e2e8f0; box-shadow: inset 0 1px 0 rgb(255 255 255 / .22), inset 0 0 0 1px rgb(255 255 255 / .12); transition: background-color .2s, color .2s; }
+.dm-round:hover, .dm-btn.is-glass:hover { background: rgb(255 255 255 / .16); color: #fff; }
+.dm-round svg { width: 18px; height: 18px; }
+.dm-btn.is-glass { background: rgb(255 255 255 / .08); color: #f1f5f9; border: 1px solid rgb(255 255 255 / .14); transition: transform .2s, background-color .2s; }
+.dm-btn.is-hot { color: #fff; background: linear-gradient(135deg, #FF4564 0%, #f43f5e 45%, #e11d48 100%); border: 1px solid rgb(255 255 255 / .25); box-shadow: 0 0 22px -4px rgba(255, 69, 100, 0.55), 0 6px 16px rgba(0, 0, 0, 0.35); }
+.dm-btn.is-hot:hover { filter: brightness(1.08); box-shadow: 0 0 32px -2px rgba(255, 69, 100, 0.75); }
+.dm-credit { font-size: .75rem; color: #94a3b8; margin: 0; }
 .dm-credit a { text-decoration: underline; text-underline-offset: 3px; }
 
 /* Màn hình rộng: thông tin phim và nút nằm chung một hàng để nhường chỗ cho phim */
 @media (min-width: 1040px) {
-  .dm-hero-foot { grid-auto-flow: column; justify-content: center; align-items: center; gap: 18px; }
+  .dm-hero-foot { grid-auto-flow: column; justify-content: center; align-items: center; gap: 14px; }
   .dm-credit { position: absolute; left: var(--gut); bottom: 10px; }
-  .dm-hero-foot { padding-bottom: clamp(30px, 4.6svh, 48px); }
+  .dm-hero-foot { padding-bottom: clamp(28px, 4.4svh, 44px); }
 }
 
 /* Ghim lại và phóng to vòng khi cuộn, cuộn ngược lên thì thu lại */
@@ -124,7 +140,7 @@
 .dm-home { width: 100vw; margin-left: calc(50% - 50vw); margin-top: -2rem; background: none; }
 .dm-home .dm-hero-pin, .dm-home-wait { height: calc(100svh - 88px); min-height: 560px; max-height: 920px; }
 .dm-home .dm-hero.is-pinned { height: calc(min(max(100svh - 88px, 560px), 920px) + 70svh); }
-.dm-home .dm-hero.is-pinned .dm-hero-pin { top: 64px; }
+.dm-home .dm-hero.is-pinned .dm-hero-pin { top: 68px; }
 /* khung trang chung dùng overflow-x: hidden làm mất tác dụng ghim; clip vẫn chặn tràn ngang mà không mất */
 div:has(> main .dm-home) { overflow-x: clip; }
 .dm-home .dm-ambient::after { background: linear-gradient(#090d1ae0, #090d1a66 34%, #090d1a59 58%, #090d1a); }
@@ -132,10 +148,11 @@ div:has(> main .dm-home) { overflow-x: clip; }
 
 @media (max-width: 860px) {
   .dm-nav nav { display: none; }
-  .dm-hero-text h1 { font-size: clamp(2.1rem, 11vw, 4.6rem); }
+  .dm-hero-text h1 { font-size: clamp(1.65rem, 7vw, 2.5rem); }
+  .dm-hero-text p { font-size: 0.8125rem; }
   .dm-ring { --w: min(96cqh, 60vw, 450px); }
-  .dm-now { border-radius: 32px; }
-  .dm-now p { width: min(400px, 56vw); }
+  .dm-now { border-radius: 16px; }
+  .dm-now p { width: min(380px, 54vw); }
 }
 @media (prefers-reduced-motion: reduce) {
   .dm *, .dm *::before, .dm *::after { transition: none !important; animation: none !important; }

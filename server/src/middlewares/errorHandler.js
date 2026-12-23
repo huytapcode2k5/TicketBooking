@@ -6,6 +6,9 @@ export function notFound(req, res) {
 
 // eslint-disable-next-line no-unused-vars
 export function errorHandler(err, req, res, next) {
+  if (err.code === 'LIMIT_FILE_SIZE') {
+    return res.status(413).json({ success: false, data: null, message: 'Tệp tải lên vượt quá dung lượng cho phép.' });
+  }
   const status = err.status || 500;
   if (status >= 500) console.error('[error]', err.message);
   // HttpError do mình chủ động ném thì hiện message; lỗi lạ (SQL, code) chỉ hiện thông báo chung

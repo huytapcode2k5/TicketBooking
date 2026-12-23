@@ -3,6 +3,7 @@ import { useSearchParams, Link } from 'react-router-dom';
 import { api } from '../api/axios.js';
 import MovieCard from '../components/movie/MovieCard.jsx';
 import HeroRing, { clipOf } from '../components/home/HeroRing.jsx';
+import PromoPopup from '../components/home/PromoPopup.jsx';
 import Spinner from '../components/common/Spinner.jsx';
 import { imgUrl, vnd } from '../utils/format.js';
 import { 
@@ -57,7 +58,11 @@ export default function Home() {
         // Đủ phim có video thì vòng chỉ chiếu các phim đó, không thì dùng poster của mọi sự kiện
         const clips = all.filter(clipOf);
         const live = clips.length >= 6 ? clips : all;
-        const ordered = [...live].sort((a, b) => (b.movieId === first?.movieId) - (a.movieId === first?.movieId)).slice(0, 12);
+        const ordered = [...live].sort((a, b) => {
+          if (b.movieId === first?.movieId) return 1;
+          if (a.movieId === first?.movieId) return -1;
+          return (clipOf(b) ? 1 : 0) - (clipOf(a) ? 1 : 0);
+        }).slice(0, 12);
         // Ít sự kiện quá thì lặp lại cho đủ một vòng
         const full = [];
         while (ordered.length && full.length < 8) full.push(...ordered);
@@ -102,6 +107,7 @@ export default function Home() {
 
   return (
     <div className="space-y-10">
+      <PromoPopup enabled={showHero} />
       {/* Vòng màn hình chiếu trailer; ẩn khi đang tìm kiếm hoặc vào từ link lọc sẵn để thấy ngay kết quả */}
       {showHero && (
         <div className="dm dm-home">

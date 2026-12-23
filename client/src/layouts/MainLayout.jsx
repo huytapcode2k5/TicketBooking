@@ -72,13 +72,12 @@ export default function MainLayout() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 pb-10 border-b border-white/[0.06]">
             {/* Brand column */}
             <div className="lg:col-span-2 space-y-4">
-              <Link to="/" className="flex items-center gap-2.5">
-                <div className="h-9 w-9 rounded-xl bg-accent flex items-center justify-center text-white shadow-sm">
-                  <Ticket className="h-5 w-5" />
-                </div>
-                <span className="font-display font-extrabold text-2xl tracking-tight text-white">
-                  Ticket<span className="text-accent">Hub</span>
-                </span>
+              <Link to="/" className="inline-flex items-center">
+                <img
+                  src="/logo.png"
+                  alt="TicketHub"
+                  className="h-9 w-auto object-contain"
+                />
               </Link>
               <p className="text-xs sm:text-sm text-slate-400 leading-relaxed max-w-sm">
                 Nền tảng đặt vé xem phim & sự kiện trực tuyến hàng đầu. Trải nghiệm giữ chỗ thời gian thực, thanh toán tự động qua mã VietQR PayOS và nhận vé điện tử tức thì.

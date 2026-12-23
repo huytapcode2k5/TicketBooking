@@ -74,6 +74,29 @@ export function ImageField({ label, value, onChange }) {
     );
 }
 
+/** Ô chọn trailer: dán link video (.mp4/.webm) hoặc tải video trực tiếp từ máy lên (POST /api/admin/upload-video). */
+export function TrailerField({ label = 'Video Trailer (MP4 / WebM)', value, onChange }) {
+    const [busy, setBusy] = useState(false);
+    const [err, setErr] = useState('');
+    const pick = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const fd = new FormData();
+        fd.append('video', file);
+        setBusy(true); setErr('');
+        try { onChange((await api.post('/admin/upload-video', fd)).data.url); } catch (ex) { setErr(ex.message); } finally { setBusy(false); e.target.value = ''; }
+    };
+    return (
+        <Field label={label} hint="Tải lên file .mp4/.webm để tự động phát mượt trên màn hình 3D trang chủ (tối đa 100MB).">
+            <div className="flex gap-2">
+                <input className="input" placeholder="/uploads/...mp4 hoặc link video trực tiếp" value={value || ''} onChange={(e) => onChange(e.target.value)} />
+                <label className="btn-ghost cursor-pointer whitespace-nowrap">{busy ? 'Đang tải...' : 'Tải video'}<input type="file" accept="video/mp4,video/webm,video/ogg,video/quicktime" className="hidden" onChange={pick} /></label>
+            </div>
+            {err && <p className="mt-1 text-xs text-red-300">{err}</p>}
+        </Field>
+    );
+}
+
 // ---- Giờ Việt Nam <-> UTC cho <input type="datetime-local"> ----
 export const toInputVN = (iso) => (iso ? new Date(new Date(iso).getTime() + 7 * 3600 * 1000).toISOString().slice(0, 16) : '');
 export const fromInputVN = (v) => new Date(`${v}:00+07:00`).toISOString();

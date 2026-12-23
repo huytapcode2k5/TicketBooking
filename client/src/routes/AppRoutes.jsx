@@ -19,6 +19,8 @@ import Dashboard from '../pages/admin/Dashboard.jsx';
 import PaymentReview from '../pages/admin/PaymentReview.jsx';
 import AdminCoupons from '../pages/admin/AdminCoupons.jsx';
 import AdminEvents from '../pages/admin/AdminEvents.jsx';
+import AdminTrailers from '../pages/admin/AdminTrailers.jsx';
+import AdminBanners from '../pages/admin/AdminBanners.jsx';
 import AdminVenues from '../pages/admin/AdminVenues.jsx';
 import AdminShowtimes from '../pages/admin/AdminShowtimes.jsx';
 import AdminUsers from '../pages/admin/AdminUsers.jsx';
@@ -50,6 +52,8 @@ export default function AppRoutes() {
         <Route index element={<Dashboard />} />
         <Route path="orders" element={<AdminOrders />} />
         <Route path="events" element={<AdminEvents />} />
+        <Route path="trailers" element={<AdminTrailers />} />
+        <Route path="banners" element={<AdminBanners />} />
         <Route path="venues" element={<AdminVenues />} />
         <Route path="showtimes" element={<AdminShowtimes />} />
         <Route path="coupons" element={<AdminCoupons />} />

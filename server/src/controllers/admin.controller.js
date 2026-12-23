@@ -32,7 +32,7 @@ async function setGenres(movieId, genreIds) {
 }
 
 export const adminListMovies = asyncHandler(async (req, res) =>
-  ok(res, await query('SELECT MovieId, Title, DurationMin, AgeRating, Status, ReleaseDate, PosterUrl FROM Movies ORDER BY MovieId DESC')),
+  ok(res, await query('SELECT MovieId, Title, DurationMin, AgeRating, Status, ReleaseDate, PosterUrl, BannerUrl, TrailerUrl FROM Movies ORDER BY MovieId DESC')),
 );
 
 export const adminGetMovie = asyncHandler(async (req, res) => {
@@ -157,8 +157,13 @@ export const updateUser = asyncHandler(async (req, res) => {
   ok(res, await updateById('Users', 'UserId', id, req.body, { role: 'Role', isActive: 'IsActive' }), 'Đã cập nhật');
 });
 
-// ---------- Upload ảnh ----------
+// ---------- Upload ảnh & video ----------
 export const uploadImage = asyncHandler(async (req, res) => {
   if (!req.file) throw new HttpError(400, 'Chưa chọn ảnh hợp lệ (png, jpg, webp, gif, tối đa 5MB).');
   ok(res, { url: `/uploads/${req.file.filename}` }, 'Đã tải ảnh lên', 201);
+});
+
+export const uploadVideoFile = asyncHandler(async (req, res) => {
+  if (!req.file) throw new HttpError(400, 'Chưa chọn video hợp lệ (mp4, webm, ogg, mov, tối đa 100MB).');
+  ok(res, { url: `/uploads/${req.file.filename}` }, 'Đã tải video trailer lên', 201);
 });

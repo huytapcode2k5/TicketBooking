@@ -18,13 +18,17 @@ import {
   ShoppingBag,
   Bell,
   X,
-  ChevronRight
+  ChevronRight,
+  Clapperboard,
+  Megaphone
 } from 'lucide-react';
 
 const links = [
   { to: '/admin', label: 'Tổng quan Dashboard', icon: LayoutDashboard, end: true },
   { to: '/admin/orders', label: 'Quản lý đơn hàng', icon: ShoppingBag },
   { to: '/admin/events', label: 'Quản lý sự kiện & phim', icon: Film },
+  { to: '/admin/trailers', label: 'Video Trailer', icon: Clapperboard },
+  { to: '/admin/banners', label: 'Banner quảng cáo', icon: Megaphone },
   { to: '/admin/venues', label: 'Cụm rạp & sơ đồ ghế', icon: Armchair },
   { to: '/admin/showtimes', label: 'Quản lý suất chiếu', icon: Calendar },
   { to: '/admin/coupons', label: 'Voucher & Combo', icon: Tag },
@@ -75,18 +79,15 @@ export default function AdminLayout() {
       <aside className="w-64 shrink-0 bg-surface/95 border-r border-white/10 p-5 hidden md:flex flex-col justify-between">
         <div className="space-y-6">
           {/* Admin Brand */}
-          <Link to="/" className="flex items-center gap-2.5 group">
-            <div className="h-9 w-9 rounded-xl bg-accent flex items-center justify-center text-white shadow-sm">
-              <Ticket className="h-5 w-5" />
-            </div>
-            <div className="flex flex-col">
-              <span className="font-display font-black text-lg tracking-tight text-white flex items-center gap-1.5">
-                Ticket<span className="text-accent">Hub</span>
-                <span className="text-[10px] font-bold bg-amber-400/20 text-amber-300 border border-amber-400/30 px-1.5 py-0.2 rounded">
-                  ADMIN
-                </span>
-              </span>
-            </div>
+          <Link to="/" className="flex items-center gap-2 group">
+            <img
+              src="/logo.png"
+              alt="TicketHub"
+              className="h-8 w-auto object-contain"
+            />
+            <span className="text-[10px] font-bold bg-amber-400/20 text-amber-300 border border-amber-400/30 px-1.5 py-0.5 rounded shrink-0">
+              ADMIN
+            </span>
           </Link>
 
           {/* Navigation Items */}

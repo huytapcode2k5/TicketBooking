@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { api } from '../api/axios.js';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import Spinner from '../components/common/Spinner.jsx';
+import { clipOf } from '../components/home/HeroRing.jsx';
 import { imgUrl, vnd, fmtTime, fmtDate, fmtDateTime, dayKey } from '../utils/format.js';
 import { 
   Star, 
@@ -18,7 +19,8 @@ import {
   ChevronRight,
   Ticket,
   ArrowDown,
-  Trash2
+  Trash2,
+  X
 } from 'lucide-react';
 
 export default function EventDetail() {
@@ -33,6 +35,7 @@ export default function EventDetail() {
   const [comment, setComment] = useState('');
   const [msg, setMsg] = useState('');
   const [deletingId, setDeletingId] = useState(null);
+  const [trailerOpen, setTrailerOpen] = useState(false);
 
   const loadReviews = () => api.get(`/movies/${id}/reviews`).then((r) => setReviews(r.data)).catch(() => {});
 
@@ -189,7 +192,16 @@ export default function EventDetail() {
                 <ArrowDown className="h-3.5 w-3.5" />
               </a>
 
-              {movie.trailerUrl && (
+              {movie.trailerUrl && (clipOf(movie) ? (
+                <button
+                  type="button"
+                  onClick={() => setTrailerOpen(true)}
+                  className="btn-ghost !px-5 !py-2.5 text-xs sm:text-sm shadow-sm flex items-center gap-2 inline-flex"
+                >
+                  <Play className="h-4 w-4 text-accent fill-accent" />
+                  <span>Xem Trailer chính thức</span>
+                </button>
+              ) : (
                 <a
                   className="btn-ghost !px-5 !py-2.5 text-xs sm:text-sm shadow-sm flex items-center gap-2 inline-flex"
                   href={movie.trailerUrl}
@@ -199,7 +211,7 @@ export default function EventDetail() {
                   <Play className="h-4 w-4 text-accent fill-accent" />
                   <span>Xem Trailer chính thức</span>
                 </a>
-              )}
+              ))}
             </div>
           </div>
         </div>
@@ -441,6 +453,41 @@ export default function EventDetail() {
           ))}
         </div>
       </section>
+
+      {trailerOpen && clipOf(movie) && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm"
+          onClick={() => setTrailerOpen(false)}
+        >
+          <div
+            className="w-full max-w-4xl rounded-2xl bg-surface border border-white/15 overflow-hidden shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
+              <h3 className="font-display font-bold text-sm sm:text-base text-white truncate">
+                Trailer · {movie.title}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setTrailerOpen(false)}
+                className="h-8 w-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10"
+                aria-label="Đóng"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="bg-black aspect-video w-full">
+              <video
+                src={clipOf(movie).src}
+                controls
+                autoPlay
+                playsInline
+                className="w-full h-full object-contain"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

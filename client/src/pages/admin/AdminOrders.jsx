@@ -4,16 +4,16 @@ import { api } from '../../api/axios.js';
 import { useSocketEvent } from '../../hooks/useSocketEvent.js';
 import Spinner from '../../components/common/Spinner.jsx';
 import { vnd, fmtDateTime, fmtDate, fmtTime, SEAT_TYPE_LABEL } from '../../utils/format.js';
-import { 
-  ShoppingBag, 
-  Search, 
-  Filter, 
-  Printer, 
-  FileText, 
-  CheckCircle2, 
-  Clock, 
-  XCircle, 
-  AlertCircle, 
+import {
+  ShoppingBag,
+  Search,
+  Filter,
+  Printer,
+  FileText,
+  CheckCircle2,
+  Clock,
+  XCircle,
+  AlertCircle,
   RotateCcw,
   User,
   Film,
@@ -203,9 +203,8 @@ export default function AdminOrders() {
             return (
               <button
                 key={k}
-                className={`btn !py-1.5 !px-3 text-xs font-medium select-none ${
-                  active ? 'btn-primary' : 'btn-ghost border-white/5'
-                }`}
+                className={`btn !py-1.5 !px-3 text-xs font-medium select-none ${active ? 'btn-primary' : 'btn-ghost border-white/5'
+                  }`}
                 onClick={() => setStatus(k === 'ALL' ? '' : k)}
               >
                 {cfg.label}
@@ -252,11 +251,10 @@ export default function AdminOrders() {
                 return (
                   <tr
                     key={o.orderId}
-                    className={`transition-all ${
-                      isTarget
+                    className={`transition-all ${isTarget
                         ? 'bg-emerald-500/15 border-l-4 border-l-emerald-400 font-medium shadow-inner'
                         : 'hover:bg-white/[0.03]'
-                    }`}
+                      }`}
                   >
                     <td className="py-3 px-3 whitespace-nowrap">
                       <div className="font-mono font-bold text-white">#{o.orderCode}</div>
@@ -370,10 +368,12 @@ export default function AdminOrders() {
               {/* Invoice Header */}
               <div className="flex items-start justify-between border-b border-slate-200 pb-5">
                 <div>
-                  <div className="font-display font-black text-2xl text-slate-900 tracking-tight">
-                    Ticket<span className="text-rose-600">Hub</span>
-                  </div>
-                  <div className="text-xs text-slate-500 mt-1 space-y-0.5">
+                  <img
+                    src="/logo.png"
+                    alt="TicketHub"
+                    className="h-8 w-auto object-contain"
+                  />
+                  <div className="text-xs text-slate-500 mt-1.5 space-y-0.5">
                     <p>Công ty Cổ phần Vé trực tuyến TicketHub</p>
                     <p>Hotline: 1900 6868 • Email: support@tickethub.vn</p>
                     <p>Mã số thuế: 0108923456</p>

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { requireAuth } from '../middlewares/auth.js';
 import { validate } from '../middlewares/validate.js';
 import * as c from '../controllers/catalog.controller.js';
+import { listActiveBanners } from '../controllers/banner.controller.js';
 
 const r = Router();
 r.get('/movies', c.listMovies);
@@ -15,6 +16,7 @@ r.delete('/reviews/:reviewId', requireAuth, c.deleteReview);
 r.get('/genres', c.listGenres);
 r.get('/cinemas', c.listCinemas);
 r.get('/showtimes/:id', c.getShowtime);
+r.get('/banners/active', listActiveBanners);
 r.get('/favorites', requireAuth, c.listFavorites);
 r.post('/favorites/:movieId', requireAuth, c.addFavorite);
 r.delete('/favorites/:movieId', requireAuth, c.removeFavorite);
